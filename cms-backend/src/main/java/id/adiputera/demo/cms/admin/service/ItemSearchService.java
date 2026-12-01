@@ -11,7 +11,6 @@ import id.adiputera.demo.cms.admin.dto.SearchOperator;
 import id.adiputera.demo.cms.admin.metadata.CmsFieldMetadata;
 import id.adiputera.demo.cms.admin.metadata.CmsTypeMetadata;
 import id.adiputera.demo.cms.admin.metadata.CmsTypeRegistry;
-import id.adiputera.demo.cms.annotation.CmsField;
 import id.adiputera.demo.cms.dto.ItemSearchResultDTO;
 import id.adiputera.demo.cms.entity.ItemModel;
 import jakarta.persistence.EntityManager;

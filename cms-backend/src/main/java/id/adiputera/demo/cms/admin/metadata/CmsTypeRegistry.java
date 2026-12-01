@@ -1,6 +1,6 @@
 package id.adiputera.demo.cms.admin.metadata;
 
-import id.adiputera.demo.cms.annotation.CmsField;
+import id.adiputera.demo.cms.annotation.MetadataField;
 import id.adiputera.demo.cms.annotation.CmsFieldType;
 import id.adiputera.demo.cms.converter.CmsFormatter;
 import id.adiputera.demo.cms.converter.CmsValueConverter;
@@ -68,8 +68,8 @@ public class CmsTypeRegistry {
 
         while (current != null && current != Object.class) {
             for (Field field : current.getDeclaredFields()) {
-                if (field.isAnnotationPresent(CmsField.class)) {
-                    CmsField ann = field.getAnnotation(CmsField.class);
+                if (field.isAnnotationPresent(MetadataField.class)) {
+                    MetadataField ann = field.getAnnotation(MetadataField.class);
                     Method getter = findGetter(clazz, field.getName(), field.getType());
                     Method setter = findSetter(clazz, field.getName(), field.getType());
 

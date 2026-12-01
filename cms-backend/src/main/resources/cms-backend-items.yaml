@@ -1,0 +1,20 @@
+enums:
+  CatalogVersion:
+    values:
+      - ARCHIVED
+
+models:
+  Product:
+    attributes:
+      internalNote:
+        type: String
+        column:
+          name: internal_note
+          definition: TEXT
+        metadataField:
+          displayName: "Internal Note"
+          type: TEXT
+          required: false
+          showAsColumn: false
+          placeholder: "Internal admin notes (CMS-only)..."
+          order: 6

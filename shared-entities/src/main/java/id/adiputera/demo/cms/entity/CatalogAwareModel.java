@@ -1,6 +1,6 @@
 package id.adiputera.demo.cms.entity;
 
-import id.adiputera.demo.cms.annotation.CmsField;
+import id.adiputera.demo.cms.annotation.MetadataField;
 import id.adiputera.demo.cms.annotation.CmsFieldType;
 import jakarta.persistence.Column;
 import jakarta.persistence.FetchType;
@@ -21,7 +21,7 @@ import lombok.Setter;
 @Setter
 public abstract class CatalogAwareModel extends ItemModel {
 
-    @CmsField(
+    @MetadataField(
         displayName = "Catalog",
         type = CmsFieldType.REFERENCE,
         required = true,

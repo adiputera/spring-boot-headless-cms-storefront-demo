@@ -1,0 +1,267 @@
+dtos:
+  ItemSearchResultDTO:
+    package: id.adiputera.demo.cms.dto
+    attributes:
+      id:
+        type: String
+      label:
+        type: String
+      subLabel:
+        type: String
+
+  BreadcrumbDTO:
+    package: id.adiputera.demo.cms.dto
+    attributes:
+      slug:
+        type: String
+      breadcrumbTitle:
+        type: String
+
+  ProductDTO:
+    package: id.adiputera.demo.cms.dto
+    attributes:
+      id:
+        type: Long
+      code:
+        type: String
+        validation:
+          notBlank: "Product code is required"
+      name:
+        type: String
+        validation:
+          notBlank: "Product name is required"
+      imageUrl:
+        type: String
+      price:
+        type: BigDecimal
+        validation:
+          notNull: "Price is required"
+          positive: "Price must be positive"
+      description:
+        type: String
+      syncStatus:
+        type: String
+      syncVersion:
+        type: Integer
+
+  SlotDTO:
+    package: id.adiputera.demo.cms.dto
+    attributes:
+      id:
+        type: Long
+      code:
+        type: String
+      name:
+        type: String
+      pageId:
+        type: Long
+      components:
+        type: List<ComponentDTO>
+      syncStatus:
+        type: String
+
+  PageDTO:
+    package: id.adiputera.demo.cms.dto
+    attributes:
+      id:
+        type: Long
+      slug:
+        type: String
+        validation:
+          notBlank: "Slug is required"
+      title:
+        type: String
+        validation:
+          notBlank: "Title is required"
+      breadcrumbTitle:
+        type: String
+        validation:
+          notBlank: "Breadcrumb title is required"
+      metaTitle:
+        type: String
+      metaDescription:
+        type: String
+      metaKeywords:
+        type: String
+      canonicalUrl:
+        type: String
+      robotsIndex:
+        type: Boolean
+      robotsFollow:
+        type: Boolean
+      ogTitle:
+        type: String
+      ogDescription:
+        type: String
+      ogImage:
+        type: String
+      slots:
+        type: List<SlotDTO>
+      breadcrumbs:
+        type: List<BreadcrumbDTO>
+      syncStatus:
+        type: String
+
+  ComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    isAbstract: true
+    polymorphic:
+      property: type
+      visible: true
+    attributes:
+      id:
+        type: Long
+      uid:
+        type: String
+        validation:
+          notBlank: "UID is required"
+      name:
+        type: String
+        validation:
+          notBlank: "Component name is required"
+      type:
+        type: String
+        validation:
+          notNull: "Component type is required"
+      sortOrder:
+        type: Integer
+        validation:
+          notNull: "Sort order is required"
+      syncStatus:
+        type: String
+
+  ParagraphComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: PARAGRAPH
+    attributes:
+      title:
+        type: String
+      content:
+        type: String
+
+  BannerComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: BANNER
+    attributes:
+      imageUrl:
+        type: String
+      altText:
+        type: String
+      title:
+        type: String
+      subtitle:
+        type: String
+      ctaText:
+        type: String
+      ctaUrl:
+        type: String
+
+  ProductCarouselComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: PRODUCT_CAROUSEL
+    attributes:
+      title:
+        type: String
+      subtitle:
+        type: String
+      productCodes:
+        type: List<String>
+
+  NavigationComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: NAVIGATION
+    attributes:
+      displayText:
+        type: String
+        validation:
+          notBlank: "Display text is required"
+      url:
+        type: String
+        validation:
+          notBlank: "URL is required"
+      icon:
+        type: String
+
+  QuickMenuComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: QUICK_MENU
+    attributes:
+      title:
+        type: String
+        validation:
+          notBlank: "Title is required"
+      imageUrl:
+        type: String
+        validation:
+          notBlank: "Image URL is required"
+      url:
+        type: String
+        validation:
+          notBlank: "URL is required"
+
+  ProductDetailComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: PRODUCT_DETAIL
+    attributes:
+      title:
+        type: String
+      showPrice:
+        type: Boolean
+      showDescription:
+        type: Boolean
+
+  LatestArticleComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: LATEST_ARTICLE
+    attributes:
+      title:
+        type: String
+      articleCount:
+        type: Integer
+
+  TrendingArticleComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: TRENDING_ARTICLE
+    attributes:
+      title:
+        type: String
+      articleSlugs:
+        type: List<String>
+
+  LatestEventComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: LATEST_EVENT
+    attributes:
+      title:
+        type: String
+      eventSlugs:
+        type: List<String>
+
+  TopEventComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: TOP_EVENT
+    attributes:
+      title:
+        type: String
+      eventSlug:
+        type: String
+
+  QuoteOfTheDayComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: QUOTE_OF_THE_DAY
+    attributes:
+      title:
+        type: String
+      quote:
+        type: String

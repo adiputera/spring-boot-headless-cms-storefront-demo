@@ -24,6 +24,14 @@
             <artifactId>shared-entities</artifactId>
         </dependency>
 
+        <!-- Build-time Models Generator (ordering) -->
+        <dependency>
+            <groupId>id.adiputera.demo.cms</groupId>
+            <artifactId>models-generator</artifactId>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
+
         <!-- Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -87,6 +95,20 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>id.adiputera.demo.cms</groupId>
+                <artifactId>models-generator</artifactId>
+                <version>${project.version}</version>
+                <executions>
+                    <execution>
+                        <id>generate-models</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

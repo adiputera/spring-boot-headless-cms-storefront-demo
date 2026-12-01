@@ -55,7 +55,8 @@ A full-stack, Catalog-Aware Headless CMS demonstrating **runtime-driven page com
 
 ### Backend
 - **Java 25** with **Spring Boot 4.0.0-M1**
-- **Maven 3.9+** multi-module project structure (`shared-entities`, `cms-backend`, `storefront-backend`)
+- **Maven 3.9+** multi-module project structure (`models-generator`, `shared-entities`, `cms-backend`, `storefront-backend`)
+- **YAML-Driven Code Generation** (`SnakeYAML` + `FreeMarker`) generating JPA Entities, Enums, and DTOs at compile time with zero manual imports
 - **Spring Data JPA** with **Hibernate 7**
 - **Flyway** for database schema migrations with auto-baseline configuration
 - **PostgreSQL 16** & **Redis 7**
@@ -200,12 +201,21 @@ This creates:
 ## 📁 Project Structure
 
 ```
-dummy-storefront-cms/
-├── shared-entities/              # Shared JPA entities & DTOs
-│   └── src/main/java/id/adiputera/demo/cms/
-│       ├── entity/              # Page, Slot, Component, Product, Article, Event
-│       ├── model/               # ItemModel, CatalogAwareModel base classes
-│       └── dto/                 # Request/Response DTOs
+demo-cms-storefront/
+├── models-generator/             # Custom Maven plugin (SnakeYAML + FreeMarker)
+│   └── src/main/
+│       ├── java/.../generator/  # Generator AST merger, validator & Maven Mojos
+│       └── resources/templates/ # Entity.java.ftl, Dto.java.ftl, Enum.java.ftl
+├── shared-entities/              # Core base classes, annotations, mappers & YAML schemas
+│   ├── src/main/resources/
+│   │   ├── cms-items.yaml       # Entities, Enums, @MetadataField & @CmsComponent definitions
+│   │   └── cms-dtos.yaml        # DTOs & polymorphic @JsonSubTypes definitions
+│   ├── src/main/java/id/adiputera/demo/cms/
+│   │   ├── annotation/          # @CmsComponent, @MetadataField, CmsFieldType, ReferenceCardinality
+│   │   ├── converter/           # Value converters & formatters
+│   │   ├── entity/              # Manual base classes (ItemModel, CatalogAwareModel)
+│   │   └── mapper/              # EntityMapper
+│   └── target/generated-sources/models/ # Generated Entities, Enums & DTOs
 ├── cms-backend/                 # Admin write API (Port 8081)
 │   └── src/main/resources/
 │       └── db/migration/        # Flyway SQL migrations
@@ -226,6 +236,215 @@ dummy-storefront-cms/
 
 ---
 
+## 🧬 YAML-Driven Entity & DTO Generation
+
+All domain **Enums**, **JPA Entities**, and **DTOs** in `shared-entities` are generated automatically at compile time from declarative YAML files—no manual `import` declarations are needed in YAML.
+
+### How Code Generation Runs
+Code generation is powered by the custom `id.adiputera.demo.cms:models-generator` Maven plugin (`generate` and `strip-models` goals), running in-process during Maven's `generate-sources` phase and outputting Java files into `target/generated-sources/models/` (with incremental write & automatic stale-file cleanup):
+
+```bash
+# Build, weave models, and run unit tests across all modules
+mvn clean package
+```
+
+> [!TIP]
+> Any file matching `*-items.yaml` or `*-dtos.yaml` in upstream classpath modules (`shared-entities`) and local `src/main/resources/` is automatically discovered, deep-merged, validated fail-fast, and deduplicated (`indexes`, `uniqueConstraints`, `annotations`).
+
+### 1. Defining or Extending an Entity (`cms-items.yaml`)
+Imports for JPA (`@Entity`, `@Table`, `@Column`, `@ManyToOne`, etc.), Jakarta Validation, Lombok (`@Getter`, `@Setter`, `@Builder`, etc.), Java types (`BigDecimal`, `LocalDateTime`, `List`), and CMS metadata (`@MetadataField`, `CmsFieldType`, `ReferenceCardinality`, formatters/converters) are resolved automatically from YAML keys:
+
+```yaml
+models:
+  Product:
+    package: id.adiputera.demo.cms.entity
+    extends: CatalogAwareModel
+    table: products
+    uniqueConstraints:
+      - columns: ["code", "catalog_id"]
+    indexes:
+      - name: idx_products_code
+        columns: ["code"]
+    attributes:
+      code:
+        type: String
+        validation:
+          notBlank: "Product code is required"
+          size:
+            max: 100
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Product Code"
+          type: STRING
+          required: true
+          editableOnUpdate: false
+          searchable: true
+          order: 1
+      price:
+        type: BigDecimal
+        validation:
+          notNull: "Price is required"
+          positive: "Price must be positive"
+        column:
+          nullable: false
+          precision: 10
+          scale: 2
+        metadataField:
+          displayName: "Price"
+          type: NUMBER
+          required: true
+          order: 4
+          formatter: CurrencyFormatter
+    syncKey:
+      field: code
+    searchResult:
+      id: 'getSyncKey()'
+      label: 'getName()'
+      subLabel: 'getCode() + " - $" + getPrice()'
+```
+
+### 2. Adding a New CMS Component & Reference Field
+Use the `component:` block to generate a `Component` subclass with `@CmsComponent`, `getType()`, and automatic registration into the `ComponentType` enum. Use `metadataField` with `type: REFERENCE` for item pickers:
+
+```yaml
+models:
+  PromoBannerComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: promo_banner_components
+    component:
+      type: PROMO_BANNER
+      displayName: "Promo Banner"
+      description: "Promotional banner linked to featured products"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Title"
+          type: STRING
+          required: true
+      productCodes:
+        type: String
+        column:
+          name: product_codes
+          definition: TEXT
+        metadataField:
+          displayName: "Featured Products"
+          type: REFERENCE
+          targetEntity: Product
+          cardinality: MULTIPLE
+          required: true
+```
+
+### 3. Defining the Matching DTO (`cms-dtos.yaml`)
+Setting `extends: ComponentDTO` and `componentType:` automatically adds `@SuperBuilder`, `@EqualsAndHashCode(callSuper = true)`, and registers the DTO inside `ComponentDTO`'s `@JsonSubTypes`:
+
+```yaml
+dtos:
+  PromoBannerComponentDTO:
+    package: id.adiputera.demo.cms.dto
+    extends: ComponentDTO
+    componentType: PROMO_BANNER
+    attributes:
+      title:
+        type: String
+      productCodes:
+        type: List<String>
+```
+
+### 4. Extending an Existing Entity, DTO, or Enum per Service (`cms-backend` / `storefront-backend`)
+`shared-entities` packages only the core base classes (`ItemModel`, `CatalogAwareModel`, annotations, `EntityMapper`) and YAML schemas—without packaging duplicate generated `.class` files. Each downstream service (`cms-backend` and `storefront-backend`) weaves and compiles its own merged models at build time by scanning `shared-entities` YAMLs on the classpath plus any local `*-items.yaml` / `*-dtos.yaml` files.
+
+For example, `cms-backend` extends `Product` (adding `internalNote`), `CatalogVersion` (adding `ARCHIVED`), and `ProductDTO` (adding `internalNote`) without modifying `shared-entities` or leaking them to `storefront-backend`:
+
+`cms-backend/src/main/resources/cms-backend-items.yaml`:
+```yaml
+enums:
+  CatalogVersion:
+    values:
+      - ARCHIVED
+
+models:
+  Product:
+    attributes:
+      internalNote:
+        type: String
+        column:
+          name: internal_note
+          definition: TEXT
+        metadataField:
+          displayName: "Internal Note"
+          type: TEXT
+          required: false
+          showAsColumn: false
+          placeholder: "Internal admin notes (CMS-only)..."
+          order: 6
+```
+
+`cms-backend/src/main/resources/cms-backend-dtos.yaml`:
+```yaml
+dtos:
+  ProductDTO:
+    attributes:
+      internalNote:
+        type: String
+```
+
+### 5. Displaying a Model in the "All Models" Menu (`/cms/models`)
+`CmsTypeRegistry` automatically registers every concrete JPA `@Entity` extending `ItemModel` (`extends: ItemModel` is applied by default, or use `extends: CatalogAwareModel` / `Component`). To make a model appear in `/cms/models` and support full CRUD/search:
+
+1. **JPA Entity & Non-Abstract**: Define `table:` and avoid `isAbstract: true` (so `CmsCrudService` can instantiate it via its generated no-args constructor).
+2. **Database Table**: Add a Flyway migration in `cms-backend/src/main/resources/db/migration/` (`ddl-auto` is `none`).
+3. **`metadataField:` Annotations**: Annotate fields you want exposed in the UI (`showAsColumn: true` for table columns, `searchable: true` for search filters, `order:` for field ordering).
+4. **If extending `CatalogAwareModel`**: Define `syncKey:` in YAML and create a `CatalogAwareRepository<YourEntity>` interface in `cms-backend` so `CatalogSyncService` can sync STAGED → ONLINE.
+5. **Optional `searchResult:`**: Define `searchResult:` in YAML for readable labels in reference pickers.
+
+```yaml
+models:
+  BannerTag:
+    package: id.adiputera.demo.cms.entity
+    table: banner_tags          # Auto-extends ItemModel
+    attributes:
+      code:
+        type: String
+        column:
+          nullable: false
+          unique: true
+        metadataField:
+          displayName: "Tag Code"
+          type: STRING
+          required: true
+          searchable: true
+          order: 1
+      label:
+        type: String
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Label"
+          type: STRING
+          required: true
+          searchable: true
+          order: 2
+    searchResult:
+      id: 'String.valueOf(getId())'
+      label: 'getLabel()'
+      subLabel: 'getCode()'
+```
+
+### Checklist When Adding or Extending a Model
+1. Add or extend entity/DTO definitions in `shared-entities/src/main/resources/` (shared across all services) or in `cms-backend/src/main/resources/` / `storefront-backend/src/main/resources/` (service-specific).
+2. Run `mvn test-compile` (or `mvn clean install -DskipTests`) from the project root so `shared-entities`, `cms-backend`, and `storefront-backend` regenerate their classes.
+3. Add a Flyway SQL migration in `cms-backend/src/main/resources/db/migration/` for any new table or persistent column.
+4. For new CMS components, wire the mapping in `EntityMapper.java`, `ComponentManagementService.java`, and register the UI component in `storefront-frontend/src/components/ComponentRenderer.tsx`.
+
+---
+
 ## 🔄 Development Workflow
 
 ### Local Backend Development
@@ -234,6 +453,9 @@ To run backend services outside Docker:
 ```bash
 # Start PostgreSQL & Redis
 docker compose up -d postgres redis
+
+# Generate models and install shared modules (from project root)
+mvn clean install -DskipTests
 
 # Run CMS Backend
 cd cms-backend
@@ -350,6 +572,7 @@ Unified search API across all domain entities:
 
 ## 📚 Additional Documentation
 
+- [models-generator/README.md](models-generator/README.md) - Full YAML DSL reference & Maven plugin guide
 - [QUICKSTART.md](QUICKSTART.md) - Detailed setup guide with troubleshooting
 - [API_DOCUMENTATION.md](API_DOCUMENTATION.md) - Complete REST API reference
 - [SLOT_COMPONENT_MANAGEMENT.md](SLOT_COMPONENT_MANAGEMENT.md) - Slot & component architecture

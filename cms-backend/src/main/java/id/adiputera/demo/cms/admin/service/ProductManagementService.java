@@ -52,6 +52,7 @@ public class ProductManagementService {
         
         return products.stream().map(product -> {
             ProductDTO dto = entityMapper.toProductDTO(product);
+            dto.setInternalNote(product.getInternalNote());
             dto.setSyncStatus(syncStatusMap.getOrDefault(product.getSyncKey(), "UNKNOWN"));
             dto.setSyncVersion(product.getSyncVersion());
             return dto;
@@ -63,7 +64,9 @@ public class ProductManagementService {
         log.debug("Fetching product with ID: {}", id);
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", id));
-        return entityMapper.toProductDTO(product);
+        ProductDTO dto = entityMapper.toProductDTO(product);
+        dto.setInternalNote(product.getInternalNote());
+        return dto;
     }
 
     @Transactional
@@ -81,11 +84,14 @@ public class ProductManagementService {
         product.setImageUrl(productDTO.getImageUrl());
         product.setPrice(productDTO.getPrice());
         product.setDescription(productDTO.getDescription());
+        product.setInternalNote(productDTO.getInternalNote());
         product.setCatalog(stagedCatalog);
 
         Product savedProduct = productRepository.save(product);
         log.info("Product created successfully with ID: {}", savedProduct.getId());
-        return entityMapper.toProductDTO(savedProduct);
+        ProductDTO dto = entityMapper.toProductDTO(savedProduct);
+        dto.setInternalNote(savedProduct.getInternalNote());
+        return dto;
     }
 
     @Transactional
@@ -107,10 +113,13 @@ public class ProductManagementService {
         product.setImageUrl(productDTO.getImageUrl());
         product.setPrice(productDTO.getPrice());
         product.setDescription(productDTO.getDescription());
+        product.setInternalNote(productDTO.getInternalNote());
 
         Product updatedProduct = productRepository.save(product);
         log.info("Product updated successfully with ID: {}", updatedProduct.getId());
-        return entityMapper.toProductDTO(updatedProduct);
+        ProductDTO dto = entityMapper.toProductDTO(updatedProduct);
+        dto.setInternalNote(updatedProduct.getInternalNote());
+        return dto;
     }
 
     @Transactional

@@ -5,7 +5,7 @@ import id.adiputera.demo.cms.admin.dto.ComponentSchema;
 import id.adiputera.demo.cms.admin.dto.ComponentTypeInfo;
 import id.adiputera.demo.cms.admin.exception.ResourceNotFoundException;
 import id.adiputera.demo.cms.annotation.CmsComponent;
-import id.adiputera.demo.cms.annotation.CmsField;
+import id.adiputera.demo.cms.annotation.MetadataField;
 import id.adiputera.demo.cms.annotation.CmsFieldType;
 import id.adiputera.demo.cms.entity.Component;
 import jakarta.annotation.PostConstruct;
@@ -66,8 +66,8 @@ public class ComponentSchemaService {
                     // Build Schema Fields
                     List<ComponentField> fields = new ArrayList<>();
                     for (Field field : javaType.getDeclaredFields()) {
-                        if (field.isAnnotationPresent(CmsField.class)) {
-                            CmsField fieldMetadata = field.getAnnotation(CmsField.class);
+                        if (field.isAnnotationPresent(MetadataField.class)) {
+                            MetadataField fieldMetadata = field.getAnnotation(MetadataField.class);
                              fields.add(new ComponentField(
                                      field.getName(),
                                      fieldMetadata.displayName(),

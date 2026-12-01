@@ -1,0 +1,1004 @@
+enums:
+  CatalogVersion:
+    package: id.adiputera.demo.cms.entity
+    values:
+      - STAGED
+      - ONLINE
+
+  ComponentType:
+    package: id.adiputera.demo.cms.entity
+    values:
+      - PARAGRAPH
+      - BANNER
+      - PRODUCT_CAROUSEL
+      - NAVIGATION
+      - QUICK_MENU
+      - PRODUCT_DETAIL
+      - LATEST_ARTICLE
+      - TRENDING_ARTICLE
+      - LATEST_EVENT
+      - TOP_EVENT
+      - QUOTE_OF_THE_DAY
+
+models:
+  Catalog:
+    package: id.adiputera.demo.cms.entity
+    extends: ItemModel
+    table: catalogs
+    uniqueConstraints:
+      - columns: ["catalog_id", "version"]
+    indexes:
+      - name: idx_catalog_id_version
+        columns: ["catalog_id", "version"]
+    attributes:
+      catalogId:
+        type: String
+        validation:
+          notBlank: "Catalog ID is required"
+        column:
+          name: catalog_id
+          nullable: false
+          length: 100
+        metadataField:
+          displayName: "Catalog ID"
+          type: STRING
+          required: true
+          searchable: true
+          order: 1
+      version:
+        type: CatalogVersion
+        enumerated: STRING
+        validation:
+          notNull: "Version is required"
+        column:
+          name: version
+          nullable: false
+          length: 20
+        metadataField:
+          displayName: "Version"
+          type: ENUM
+          required: true
+          searchable: true
+          order: 2
+    searchResult:
+      id: 'getId() != null ? String.valueOf(getId()) : null'
+      label: 'catalogId + ":" + (version != null ? version.name() : "")'
+      subLabel: 'version != null ? version.name() : null'
+
+  Product:
+    package: id.adiputera.demo.cms.entity
+    extends: CatalogAwareModel
+    table: products
+    uniqueConstraints:
+      - columns: ["code", "catalog_id"]
+    indexes:
+      - name: idx_products_code
+        columns: ["code"]
+    attributes:
+      code:
+        type: String
+        validation:
+          notBlank: "Product code is required"
+          size:
+            max: 100
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Product Code"
+          type: STRING
+          required: true
+          editableOnUpdate: false
+          searchable: true
+          order: 1
+      name:
+        type: String
+        validation:
+          notBlank: "Product name is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Product Name"
+          type: STRING
+          required: true
+          searchable: true
+          order: 2
+      imageUrl:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: image_url
+        metadataField:
+          displayName: "Product Image"
+          type: IMAGE
+          required: false
+          order: 3
+      price:
+        type: BigDecimal
+        validation:
+          notNull: "Price is required"
+          positive: "Price must be positive"
+        column:
+          nullable: false
+          precision: 10
+          scale: 2
+        metadataField:
+          displayName: "Price"
+          type: NUMBER
+          required: true
+          searchable: true
+          order: 4
+          formatter: CurrencyFormatter
+      description:
+        type: String
+        column:
+          name: description
+          definition: TEXT
+        metadataField:
+          displayName: "Description"
+          type: TEXT
+          required: false
+          order: 5
+    syncKey:
+      field: code
+    searchResult:
+      id: 'getSyncKey()'
+      label: 'getName()'
+      subLabel: 'getCode() + " - $" + getPrice()'
+
+  Article:
+    package: id.adiputera.demo.cms.entity
+    extends: CatalogAwareModel
+    table: articles
+    attributes:
+      title:
+        type: String
+        validation:
+          notBlank: "Title is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Title"
+          type: STRING
+          required: true
+          searchable: true
+          order: 1
+      slug:
+        type: String
+        validation:
+          notBlank: "Slug is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Slug"
+          type: STRING
+          required: true
+          searchable: true
+          order: 2
+      body:
+        type: String
+        column:
+          name: body
+          definition: TEXT
+        metadataField:
+          displayName: "Body"
+          type: TEXT
+          showAsColumn: false
+    syncKey:
+      field: slug
+    searchResult:
+      id: 'getSyncKey()'
+      label: 'getTitle()'
+      subLabel: '"Article"'
+
+  Event:
+    package: id.adiputera.demo.cms.entity
+    extends: CatalogAwareModel
+    table: events
+    attributes:
+      title:
+        type: String
+        validation:
+          notBlank: "Title is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Title"
+          type: STRING
+          required: true
+          searchable: true
+          order: 1
+      slug:
+        type: String
+        validation:
+          notBlank: "Slug is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Slug"
+          type: STRING
+          required: true
+          searchable: true
+          order: 2
+      description:
+        type: String
+        column:
+          name: description
+          definition: TEXT
+        metadataField:
+          displayName: "Description"
+          type: TEXT
+          showAsColumn: false
+      location:
+        type: String
+        validation:
+          notBlank: "Location is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Location"
+          type: STRING
+          required: true
+          searchable: true
+          order: 3
+      eventDate:
+        type: LocalDateTime
+        column:
+          name: event_date
+          nullable: false
+        metadataField:
+          displayName: "Event Date"
+          type: DATETIME
+          required: true
+          order: 4
+    syncKey:
+      field: slug
+    searchResult:
+      id: 'getSyncKey()'
+      label: 'getTitle()'
+      subLabel: 'getLocation()'
+
+  Page:
+    package: id.adiputera.demo.cms.entity
+    extends: CatalogAwareModel
+    table: pages
+    uniqueConstraints:
+      - name: uk_pages_slug_catalog
+        columns: ["slug", "catalog_id"]
+    indexes:
+      - name: idx_pages_slug
+        columns: ["slug"]
+    attributes:
+      slug:
+        type: String
+        validation:
+          notBlank: "Slug is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Page Slug"
+          type: STRING
+          required: true
+          searchable: true
+          order: 1
+      title:
+        type: String
+        validation:
+          notBlank: "Title is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Page Title"
+          type: STRING
+          required: true
+          searchable: true
+          order: 2
+      breadcrumbTitle:
+        type: String
+        validation:
+          notBlank: "Breadcrumb title is required"
+          size:
+            max: 255
+        column:
+          name: breadcrumb_title
+          nullable: false
+        metadataField:
+          displayName: "Breadcrumb Title"
+          type: STRING
+          required: true
+          showAsColumn: false
+          order: 3
+      metaTitle:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: meta_title
+        metadataField:
+          displayName: "Meta Title"
+          type: STRING
+          showAsColumn: false
+          order: 4
+      metaDescription:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: meta_description
+        metadataField:
+          displayName: "Meta Description"
+          type: TEXT
+          showAsColumn: false
+          order: 5
+      metaKeywords:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: meta_keywords
+      canonicalUrl:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: canonical_url
+      robotsIndex:
+        type: Boolean
+        defaultValue: "true"
+        column:
+          name: robots_index
+          nullable: false
+      robotsFollow:
+        type: Boolean
+        defaultValue: "true"
+        column:
+          name: robots_follow
+          nullable: false
+      ogTitle:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: og_title
+      ogDescription:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: og_description
+      ogImage:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: og_image
+      slots:
+        type: List<Slot>
+        defaultValue: "new ArrayList<>()"
+        relation:
+          type: OneToMany
+          mappedBy: page
+          cascade: ALL
+          orphanRemoval: true
+          orderColumn: page_slot_order
+      breadcrumbs:
+        type: List<Page>
+        defaultValue: "new ArrayList<>()"
+        relation:
+          type: ManyToMany
+          joinTable: page_breadcrumbs
+          joinColumn: page_id
+          inverseJoinColumn: breadcrumb_page_id
+          orderColumn: breadcrumb_order
+    syncKey:
+      field: slug
+
+  Slot:
+    package: id.adiputera.demo.cms.entity
+    extends: CatalogAwareModel
+    table: slots
+    uniqueConstraints:
+      - name: uk_slots_page_code_catalog
+        columns: ["page_id", "code", "catalog_id"]
+    indexes:
+      - name: idx_slots_page_code
+        columns: ["page_id", "code"]
+    attributes:
+      code:
+        type: String
+        validation:
+          notBlank: "Slot code is required"
+          size:
+            max: 100
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Slot Code"
+          type: STRING
+          required: true
+          editableOnUpdate: false
+          searchable: true
+          order: 1
+      name:
+        type: String
+        validation:
+          notBlank: "Slot name is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Slot Name"
+          type: STRING
+          required: true
+          searchable: true
+          order: 2
+      page:
+        type: Page
+        relation:
+          type: ManyToOne
+          fetch: LAZY
+          joinColumn: page_id
+          joinColumnNullable: false
+      components:
+        type: List<Component>
+        defaultValue: "new ArrayList<>()"
+        relation:
+          type: ManyToMany
+          fetch: LAZY
+          joinTable: slot_components
+          joinColumn: slot_id
+          inverseJoinColumn: component_id
+          orderColumn: sort_order
+    syncKey:
+      fieldName: code
+      expression: 'getCode() + "|" + (getPage() != null ? getPage().getSlug() : "null")'
+
+  Component:
+    package: id.adiputera.demo.cms.entity
+    extends: CatalogAwareModel
+    isAbstract: true
+    table: components
+    inheritance: JOINED
+    uniqueConstraints:
+      - name: uk_components_uid_catalog
+        columns: ["uid", "catalog_id"]
+    attributes:
+      uid:
+        type: String
+        validation:
+          notBlank: "UID is required"
+          size:
+            max: 100
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Component UID"
+          type: STRING
+          required: true
+          editableOnUpdate: false
+          searchable: true
+          order: 1
+      name:
+        type: String
+        validation:
+          notBlank: "Component name is required"
+          size:
+            max: 255
+        column:
+          nullable: false
+        metadataField:
+          displayName: "Component Name"
+          type: STRING
+          required: true
+          searchable: true
+          order: 2
+      type:
+        type: String
+        validation:
+          notNull: "Component type is required"
+        column:
+          name: type
+          nullable: false
+          length: 50
+        metadataField:
+          displayName: "Component Type"
+          type: STRING
+          required: false
+          editableOnUpdate: false
+          searchable: true
+          order: 3
+    syncKey:
+      fieldName: uid
+      expression: 'getUid()'
+    prePersist:
+      override: true
+      callSuper: true
+      body: |
+        if (type == null) {
+            ComponentType componentType = getType();
+            if (componentType != null) {
+                type = componentType.name();
+            }
+        }
+    abstractMethods:
+      - returnType: ComponentType
+        name: getType
+
+  # --------------------------------------------------------------------------
+  # CMS Components
+  # --------------------------------------------------------------------------
+  ParagraphComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: paragraph_components
+    component:
+      type: PARAGRAPH
+      displayName: "Paragraph Content"
+      description: "Rich text content block with optional title"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Title (Optional)"
+          type: STRING
+          placeholder: "Section Title"
+      content:
+        type: String
+        column:
+          name: content
+          definition: TEXT
+        metadataField:
+          displayName: "Content (HTML allowed)"
+          type: TEXT
+          required: true
+          placeholder: "<p>Write text here...</p>"
+
+  BannerComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: banner_components
+    component:
+      type: BANNER
+      displayName: "Hero Banner"
+      description: "Image banner with title, subtitle, and CTA button"
+    attributes:
+      imageUrl:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: image_url
+        metadataField:
+          displayName: "Image URL"
+          type: IMAGE
+          required: true
+          placeholder: "https://images.unsplash.com/..."
+      altText:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: alt_text
+        metadataField:
+          displayName: "Alt Text"
+          type: STRING
+          placeholder: "Alternative text description"
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Title"
+          type: STRING
+          required: true
+          placeholder: "Banner Title"
+      subtitle:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: subtitle
+        metadataField:
+          displayName: "Subtitle"
+          type: STRING
+          placeholder: "Banner Subtitle"
+      ctaText:
+        type: String
+        validation:
+          size:
+            max: 100
+        column:
+          name: cta_text
+        metadataField:
+          displayName: "CTA Text"
+          type: STRING
+          placeholder: "Shop Now"
+      ctaUrl:
+        type: String
+        validation:
+          size:
+            max: 500
+        column:
+          name: cta_url
+        metadataField:
+          displayName: "CTA URL"
+          type: STRING
+          placeholder: "/products"
+
+  ProductCarouselComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: product_carousel_components
+    component:
+      type: PRODUCT_CAROUSEL
+      displayName: "Product Carousel"
+      description: "Grid of selected products by codes"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Carousel Title"
+          type: STRING
+          required: true
+          placeholder: "Featured Products"
+      subtitle:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: subtitle
+        metadataField:
+          displayName: "Carousel Subtitle"
+          type: STRING
+          required: false
+          placeholder: "Featured Products Subtitle"
+      productCodes:
+        type: String
+        column:
+          name: product_codes
+          definition: TEXT
+        metadataField:
+          displayName: "Products"
+          type: REFERENCE
+          targetEntity: Product
+          cardinality: MULTIPLE
+          required: true
+          placeholder: "Select products..."
+
+  NavigationComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: navigation_components
+    component:
+      type: NAVIGATION
+      displayName: "Navigation Link"
+      description: "Simple link with label and URL"
+    attributes:
+      displayText:
+        type: String
+        validation:
+          notBlank: "Display text is required"
+          size:
+            max: 255
+        column:
+          name: display_text
+          nullable: false
+        metadataField:
+          displayName: "Display Text"
+          type: STRING
+          required: true
+          placeholder: "Link Label"
+      url:
+        type: String
+        validation:
+          notBlank: "URL is required"
+          size:
+            max: 500
+        column:
+          name: url
+          nullable: false
+        metadataField:
+          displayName: "URL"
+          type: STRING
+          required: true
+          placeholder: "/about-us"
+      icon:
+        type: String
+        validation:
+          size:
+            max: 100
+        column:
+          name: icon
+        metadataField:
+          displayName: "Icon Name"
+          type: STRING
+          placeholder: "home"
+
+  QuickMenuComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: quick_menu_components
+    component:
+      type: QUICK_MENU
+      displayName: "Quick Menu Tile"
+      description: "Visual card with title, image, and link"
+    attributes:
+      title:
+        type: String
+        validation:
+          notBlank: "Title is required"
+          size:
+            max: 255
+        column:
+          name: title
+          nullable: false
+        metadataField:
+          displayName: "Tile Title"
+          type: STRING
+          required: true
+          placeholder: "Promo"
+      imageUrl:
+        type: String
+        validation:
+          notBlank: "Image URL is required"
+          size:
+            max: 500
+        column:
+          name: image_url
+          nullable: false
+        metadataField:
+          displayName: "Image URL"
+          type: IMAGE
+          required: true
+          placeholder: "https://images.unsplash.com/..."
+      url:
+        type: String
+        validation:
+          notBlank: "URL is required"
+          size:
+            max: 500
+        column:
+          name: url
+          nullable: false
+        metadataField:
+          displayName: "Target URL"
+          type: STRING
+          required: true
+          placeholder: "/promo"
+
+  ProductDetailComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: product_detail_components
+    component:
+      type: PRODUCT_DETAIL
+      displayName: "Product Details"
+      description: "Dynamic details layout for the current product context"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Title (Optional)"
+          type: STRING
+          placeholder: "Product Details Override Title"
+      showPrice:
+        type: Boolean
+        column:
+          name: show_price
+        metadataField:
+          displayName: "Show Price"
+          type: BOOLEAN
+          placeholder: "true"
+      showDescription:
+        type: Boolean
+        column:
+          name: show_description
+        metadataField:
+          displayName: "Show Description"
+          type: BOOLEAN
+          placeholder: "true"
+
+  LatestArticleComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: latest_article_components
+    component:
+      type: LATEST_ARTICLE
+      displayName: "Latest Articles"
+      description: "Displays a list of the latest articles"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Title"
+          type: STRING
+          required: true
+          placeholder: "e.g., Latest News"
+      articleCount:
+        type: Integer
+        validation:
+          min: 1
+          max: 20
+        column:
+          name: article_count
+        metadataField:
+          displayName: "Number of Articles"
+          type: NUMBER
+          required: true
+          placeholder: "e.g., 5"
+
+  TrendingArticleComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: trending_article_components
+    component:
+      type: TRENDING_ARTICLE
+      displayName: "Trending Articles"
+      description: "List of trending articles"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Section Title"
+          type: STRING
+          required: true
+          placeholder: "Trending Now"
+      articleSlugs:
+        type: String
+        column:
+          name: article_slugs
+          definition: TEXT
+        metadataField:
+          displayName: "Articles"
+          type: REFERENCE
+          targetEntity: Article
+          cardinality: MULTIPLE
+          required: true
+          placeholder: "Select articles..."
+
+  LatestEventComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: latest_event_components
+    component:
+      type: LATEST_EVENT
+      displayName: "Latest Events"
+      description: "Displays a list of the latest events"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Title"
+          type: STRING
+          required: true
+          placeholder: "e.g., Upcoming Events"
+      eventSlugs:
+        type: String
+        column:
+          name: event_slugs
+          definition: TEXT
+        metadataField:
+          displayName: "Events"
+          type: REFERENCE
+          targetEntity: Event
+          cardinality: MULTIPLE
+          required: true
+          placeholder: "Select events..."
+
+  TopEventComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: top_event_components
+    component:
+      type: TOP_EVENT
+      displayName: "Top Event"
+      description: "Displays a single featured event"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Title"
+          type: STRING
+          required: true
+          placeholder: "e.g., Don't Miss This Event"
+      eventSlug:
+        type: String
+        column:
+          name: event_slug
+        metadataField:
+          displayName: "Featured Event"
+          type: REFERENCE
+          targetEntity: Event
+          required: true
+          placeholder: "Select an event..."
+
+  QuoteOfTheDayComponent:
+    package: id.adiputera.demo.cms.entity.component
+    table: quote_of_the_day_components
+    component:
+      type: QUOTE_OF_THE_DAY
+      displayName: "Quote of the Day"
+      description: "Displays a daily quote"
+    attributes:
+      title:
+        type: String
+        validation:
+          size:
+            max: 255
+        column:
+          name: title
+        metadataField:
+          displayName: "Title"
+          type: STRING
+          required: true
+          placeholder: "Quote of the Day"
+      quote:
+        type: String
+        validation:
+          size:
+            max: 1000
+        column:
+          name: quote
+          length: 1000
+        metadataField:
+          displayName: "Quote"
+          type: STRING
+          required: true
+          placeholder: "Enter quote here..."

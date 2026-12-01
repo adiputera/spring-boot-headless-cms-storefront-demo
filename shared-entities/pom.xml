@@ -42,10 +42,41 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-annotations</artifactId>
         </dependency>
+
+        <!-- Build-time Models Generator (ordering + codegen) -->
+        <dependency>
+            <groupId>id.adiputera.demo.cms</groupId>
+            <artifactId>models-generator</artifactId>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>id.adiputera.demo.cms</groupId>
+                <artifactId>models-generator</artifactId>
+                <version>${project.version}</version>
+                <executions>
+                    <execution>
+                        <id>generate-models</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <scanClasspath>false</scanClasspath>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>strip-generated-models</id>
+                        <goals>
+                            <goal>strip-models</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

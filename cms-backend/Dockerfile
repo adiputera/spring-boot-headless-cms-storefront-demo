@@ -4,6 +4,7 @@ WORKDIR /app
 
 # Copy parent pom and shared module
 COPY pom.xml .
+COPY models-generator ./models-generator
 COPY shared-entities ./shared-entities
 COPY storefront-backend ./storefront-backend
 COPY cms-backend ./cms-backend

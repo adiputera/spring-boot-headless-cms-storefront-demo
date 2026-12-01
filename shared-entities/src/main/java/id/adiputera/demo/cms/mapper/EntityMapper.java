@@ -176,6 +176,7 @@ public class EntityMapper {
             case LATEST_EVENT -> toLatestEventComponentDTO((LatestEventComponent) component);
             case TOP_EVENT -> toTopEventComponentDTO((TopEventComponent) component);
             case QUOTE_OF_THE_DAY -> toQuoteOfTheDayComponentDTO((QuoteOfTheDayComponent) component);
+            default -> throw new UnsupportedOperationException("No DTO mapper registered for ComponentType: " + type);
         };
     }
 
